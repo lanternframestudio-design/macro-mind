@@ -269,12 +269,3 @@ export function totalCost(picks: Iterable<ItemId>): number {
   for (const id of picks) cost += getItem(id).cost
   return cost
 }
-
-export const DEFAULT_SETUP: readonly ItemId[] = [
-  'teamfight-wombo',
-  'slow-push',
-  'ward-early',
-  'control-ward',
-  'push-mid',
-  'baron-roles',
-]

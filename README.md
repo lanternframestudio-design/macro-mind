@@ -11,11 +11,22 @@ Built with JetBrains Air.
 ### How a match works
 
 1. A scout describes the enemy style. The report is right about 70% of the time.
-2. You have 30 seconds to pick items. A default setup is preloaded, and whatever is selected when time runs out is locked in. If that is over budget, the oldest picks are dropped until it fits.
+2. You have 30 seconds and 10 points. Every game starts with nothing picked, and whatever is selected when time runs out is locked in. If that is over budget, the oldest picks are dropped until it fits.
 3. The game plays through Early/Herald, Dragon, Baron and the Final Fight. Winning a phase takes a lead of 2 or more, and a gap of 1 or less is a draw.
 4. After three games against three different styles you get a score and a rank. Your best score is saved in the browser.
 
 A game takes under a minute. It works with mouse and touch, on phones, tablets and large displays.
+
+### Controls and quick guide
+
+Everything works with a mouse, touch or the keyboard (Tab, Enter and Space).
+
+- **Pick items:** tap a card to add it, and tap it again to remove it. Tabs switch between the five item groups.
+- **Preset sets:** tap a set to add all its items. Its bonus counts once every item is picked, shown by the "Set active" badge.
+- **Clear all:** empties your plan.
+- **Start simulation:** available once you have spent at least 1 point and are within budget.
+- **During the fight:** switch between 1x and 2x speed, or skip the animation and go straight to the result.
+- **How to play:** on every screen. It opens a five-step guide and pauses the clock. The guide also opens by itself the first time you reach the draft on a device.
 
 ### Scoring
 
@@ -53,7 +64,9 @@ Then open the URL it prints, which ends in `/macro-mind/`. `npm test` checks the
 ### Code map
 
 - `src/game` holds the rules with no UI: items, sets, enemy styles, phase scoring, explanations and match scoring.
-- `src/components` holds one component per screen, plus the item card and the tactical board.
+- `src/battle` holds the battle map. `choreography.ts` decides where tokens stand, and never affects the result.
+- `src/components` holds one component per screen, plus the shared cards and the guide.
+- `src/theme.tsx` maps items, stats, phases and enemy styles to icons and colours.
 
 ### Deployment
 
@@ -61,4 +74,4 @@ Every push to `main` builds the game and publishes it with `.github/workflows/de
 
 ### Legal
 
-Unofficial fan-made project. Not affiliated with or endorsed by Riot Games or Cloud9. It uses no team or publisher logos, champion names or game artwork. The typeface is Sofia Sans, under the SIL Open Font License.
+Unofficial fan-made project. Not affiliated with or endorsed by Riot Games or Cloud9. It uses no team or publisher logos, champion names or game artwork. Icons come from the [lucide-react](https://lucide.dev) library (ISC license), except the dragon wing, which was drawn for this game. The typeface is Inter, under the SIL Open Font License.

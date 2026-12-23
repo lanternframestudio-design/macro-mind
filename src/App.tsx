@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
-import { loadBestScore, saveBestScore } from './bestScore.ts'
 import { DraftScreen } from './components/DraftScreen.tsx'
 import { FinalScreen } from './components/FinalScreen.tsx'
+import { Guide } from './components/Guide.tsx'
 import { ScoutScreen } from './components/ScoutScreen.tsx'
 import { SimulationScreen } from './components/SimulationScreen.tsx'
 import { TitleScreen } from './components/TitleScreen.tsx'
@@ -9,6 +9,7 @@ import { createMatch, type Matchup } from './game/enemies.ts'
 import { playGame, type GameResult } from './game/engine.ts'
 import type { ItemId } from './game/items.ts'
 import { GAMES_PER_MATCH, scoreMatch } from './game/scoring.ts'
+import { isGuideSeen, loadBestScore, markGuideSeen, saveBestScore } from './storage.ts'
 
 type Screen =
   | { name: 'title' }
@@ -22,6 +23,8 @@ export function App() {
   const [match, setMatch] = useState<Matchup[]>([])
   const [results, setResults] = useState<GameResult[]>([])
   const [best, setBest] = useState(loadBestScore)
+  const [speed, setSpeed] = useState<1 | 2>(1)
+  const [guideOpen, setGuideOpen] = useState(false)
 
   // Braces matter: newer browsers return a promise here, which is not a valid cleanup.
   useEffect(() => {
@@ -34,7 +37,18 @@ export function App() {
     setScreen({ name: 'scout' })
   }
 
-  function lockIn(picks: ItemId[], dropped: ItemId[]) {
+  function openDraft() {
+    setScreen({ name: 'draft' })
+    // The guide points at parts of the draft, so that is where newcomers first see it.
+    if (!isGuideSeen()) setGuideOpen(true)
+  }
+
+  function closeGuide() {
+    markGuideSeen()
+    setGuideOpen(false)
+  }
+
+  function startSimulation(picks: ItemId[], dropped: ItemId[]) {
     setResults([...results, playGame(picks, match[results.length].style)])
     setScreen({ name: 'simulation', dropped })
   }
@@ -53,42 +67,62 @@ export function App() {
     setScreen({ name: 'final', isNewBest })
   }
 
-  switch (screen.name) {
-    case 'title':
-      return <TitleScreen best={best} onStart={startMatch} />
-    case 'scout':
-      return (
-        <ScoutScreen
-          game={results.length + 1}
-          hintStyle={match[results.length].hintStyle}
-          onReady={() => setScreen({ name: 'draft' })}
-        />
-      )
-    case 'draft':
-      return (
-        <DraftScreen
-          game={results.length + 1}
-          hintStyle={match[results.length].hintStyle}
-          onLockIn={lockIn}
-        />
-      )
-    case 'simulation':
-      return (
-        <SimulationScreen
-          results={results}
-          matchup={match[results.length - 1]}
-          dropped={screen.dropped}
-          onContinue={continueMatch}
-        />
-      )
-    case 'final':
-      return (
-        <FinalScreen
-          results={results}
-          best={best}
-          isNewBest={screen.isNewBest}
-          onPlayAgain={startMatch}
-        />
-      )
+  const openGuide = () => setGuideOpen(true)
+
+  function renderScreen() {
+    switch (screen.name) {
+      case 'title':
+        return <TitleScreen best={best} onHelp={openGuide} onStart={startMatch} />
+      case 'scout':
+        return (
+          <ScoutScreen
+            game={results.length + 1}
+            hintStyle={match[results.length].hintStyle}
+            paused={guideOpen}
+            onHelp={openGuide}
+            onReady={openDraft}
+          />
+        )
+      case 'draft':
+        return (
+          <DraftScreen
+            game={results.length + 1}
+            hintStyle={match[results.length].hintStyle}
+            paused={guideOpen}
+            onHelp={openGuide}
+            onStart={startSimulation}
+          />
+        )
+      case 'simulation':
+        return (
+          <SimulationScreen
+            results={results}
+            matchup={match[results.length - 1]}
+            dropped={screen.dropped}
+            paused={guideOpen}
+            speed={speed}
+            onSpeed={setSpeed}
+            onHelp={openGuide}
+            onContinue={continueMatch}
+          />
+        )
+      case 'final':
+        return (
+          <FinalScreen
+            results={results}
+            best={best}
+            isNewBest={screen.isNewBest}
+            onHelp={openGuide}
+            onPlayAgain={startMatch}
+          />
+        )
+    }
   }
+
+  return (
+    <>
+      {renderScreen()}
+      {guideOpen && <Guide onClose={closeGuide} />}
+    </>
+  )
 }

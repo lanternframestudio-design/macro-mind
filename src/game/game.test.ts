@@ -15,9 +15,19 @@ import {
   type PhaseId,
   type StyleId,
 } from './engine.ts'
-import { BUDGET, DEFAULT_SETUP, ITEMS, totalCost, type ItemId } from './items.ts'
+import { BUDGET, ITEMS, totalCost, type ItemId } from './items.ts'
 import { rankFor, scoreMatch } from './scoring.ts'
 import { SETS, activeSets } from './sets.ts'
+
+/** A plain setup that spends the whole budget. */
+const FULL_SETUP: ItemId[] = [
+  'teamfight-wombo',
+  'slow-push',
+  'ward-early',
+  'control-ward',
+  'push-mid',
+  'baron-roles',
+]
 
 const QUIET: Noise = { early: 0, dragon: 0, baron: 0, final: 0 }
 
@@ -47,10 +57,9 @@ function randomPicks(rng: () => number): ItemId[] {
 }
 
 describe('items and sets', () => {
-  it('has 25 items and a default setup that costs exactly 10', () => {
+  it('has 25 different items', () => {
     expect(ITEMS).toHaveLength(25)
     expect(new Set(ITEMS.map((i) => i.id)).size).toBe(25)
-    expect(totalCost(DEFAULT_SETUP)).toBe(10)
   })
 
   it('activates a set only when every item is picked', () => {
@@ -70,7 +79,7 @@ describe('items and sets', () => {
 describe('drafting', () => {
   it('can go over budget by loading a set, and trims the oldest picks on timeout', () => {
     const dragonPrep = SETS.find((s) => s.id === 'dragon-prep')!
-    const loaded = loadSet(DEFAULT_SETUP, dragonPrep)
+    const loaded = loadSet(FULL_SETUP, dragonPrep)
     expect(totalCost(loaded)).toBe(11)
     const { kept, dropped } = trimToBudget(loaded)
     expect(dropped).toEqual(['teamfight-wombo'])
@@ -268,7 +277,7 @@ describe('match', () => {
   })
 
   it('scores phases, sets, full budget and win streaks', () => {
-    const game = playGame(DEFAULT_SETUP, 'hard-engage', QUIET)
+    const game = playGame(FULL_SETUP, 'hard-engage', QUIET)
     const outcome = (o: 'WIN' | 'LOSE') => ({
       ...game,
       outcome: o,
