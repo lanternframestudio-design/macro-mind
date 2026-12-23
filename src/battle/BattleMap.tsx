@@ -6,6 +6,7 @@ import { PHASE_ICONS } from '../theme.tsx'
 import {
   HITS_PER_PHASE,
   LANE_Y,
+  NEXUS,
   OBJECTIVES,
   ROLES,
   enemyFormation,
@@ -16,6 +17,7 @@ import {
   teleporter,
   wards,
   type Exchange,
+  type FinalEnd,
   type Point,
   type Role,
   type ScenePhase,
@@ -31,6 +33,13 @@ const OBJECTIVE_NAMES = { early: 'Herald', dragon: 'Dragon', baron: 'Baron' } as
 /** Which tower falls when a phase is won or lost. */
 const TOWER_LANE = { early: 'top', dragon: 'bot', baron: 'mid' } as const
 
+const END_CAPTION: Record<FinalEnd, string> = {
+  won: 'Enemy Nexus falls',
+  lost: 'Your Nexus is under siege',
+  contested: 'Contested',
+}
+const SHARDS = 10
+
 export type SceneStage = 'move' | 'hit' | 'result'
 
 interface Props {
@@ -43,18 +52,25 @@ interface Props {
   exchanges?: readonly Exchange[]
   /** Outcomes of every phase that has finished, including the current one. */
   outcomes: Partial<Record<PhaseId, Outcome>>
+  /** Set once the final fight is decided. The winners then march on the Nexus. */
+  end?: FinalEnd
+  /** The march has arrived: the Nexus takes the hit and the caption appears. */
+  arrived?: boolean
 }
 
-export function BattleMap({ phase, previous, picks, style, stage, exchanges = [], outcomes }: Props) {
+export function BattleMap(props: Props) {
+  const { phase, previous, picks, style, stage, exchanges = [], outcomes, end, arrived } = props
   const outcome = phase === 'start' ? undefined : outcomes[phase]
-  const squad = squadFormation(phase, picks)
-  const enemy = enemyFormation(phase, style)
+  const squad = squadFormation(phase, picks, end)
+  const enemy = enemyFormation(phase, style, end)
   const centre = fightCentre(phase)
+  // Blows land quicker in the final fight, so its damage numbers fan out to stay readable.
+  const shift = (i: number) => (phase === 'final' ? (i - (HITS_PER_PHASE - 1) / 2) * 0.8 : 0)
   const jumping = stage === 'move' ? teleporter(phase, picks) : null
 
   return (
-    <div className={`map stage-${stage}`} aria-hidden="true">
-      <Terrain outcomes={outcomes} />
+    <div className={`map stage-${stage}${end ? ` end-${end}` : ''}`} aria-hidden="true">
+      <Terrain outcomes={outcomes} hit={arrived ? end : undefined} />
 
       {minionWaves(phase, picks).map(({ lane, x, size }) => (
         <div key={lane} className="minions" style={at([x, LANE_Y[lane]])}>
@@ -105,7 +121,7 @@ export function BattleMap({ phase, previous, picks, style, stage, exchanges = []
           side="enemy"
           role={role}
           point={enemy[role]}
-          beaten={outcome === 'WIN'}
+          beaten={end ? end === 'won' : outcome === 'WIN'}
           marked={role === 'J' && (picks.has('track-jungler') || picks.has('deny-jungler'))}
         />
       ))}
@@ -115,7 +131,7 @@ export function BattleMap({ phase, previous, picks, style, stage, exchanges = []
           side="squad"
           role={role}
           point={squad[role]}
-          beaten={outcome === 'LOSE'}
+          beaten={end ? end === 'lost' : outcome === 'LOSE'}
           jumping={jumping === role}
           shielded={role === 'B' && picks.has('protect-carry')}
           lunging={role === 'J' && picks.has('hard-engage') && stage === 'hit'}
@@ -131,13 +147,15 @@ export function BattleMap({ phase, previous, picks, style, stage, exchanges = []
 
       {exchanges.map((exchange, i) => (
         <div key={`${phase}-${i}`} className="layer">
-          <Blow side="squad" hit={exchange.dealt} poke={picks.has('poke')} />
-          <Blow side="enemy" hit={exchange.taken} poke={style === 'poke-siege'} />
+          <Blow side="squad" hit={exchange.dealt} poke={picks.has('poke')} shift={shift(i)} />
+          <Blow side="enemy" hit={exchange.taken} poke={style === 'poke-siege'} shift={shift(i)} />
           {i === HITS_PER_PHASE - 1 && picks.has('teamfight-wombo') && (
             <div className="shockwave" style={at(centre)} />
           )}
         </div>
       ))}
+
+      {end && arrived && <b className="end-caption">{END_CAPTION[end]}</b>}
     </div>
   )
 }
@@ -163,7 +181,15 @@ function Token({ side, role, point, beaten, jumping, shielded, marked, lunging }
   )
 }
 
-function Blow({ side, hit, poke }: { side: 'squad' | 'enemy'; hit: Exchange['dealt']; poke: boolean }) {
+interface BlowProps {
+  side: 'squad' | 'enemy'
+  hit: Exchange['dealt']
+  poke: boolean
+  /** Moves the damage number sideways, in token widths. */
+  shift: number
+}
+
+function Blow({ side, hit, poke, shift }: BlowProps) {
   return (
     <>
       <div
@@ -172,7 +198,10 @@ function Blow({ side, hit, poke }: { side: 'squad' | 'enemy'; hit: Exchange['dea
       />
       <div className={`impact ${side}`} style={at(hit.to)} />
       {hit.damage > 0 && (
-        <div className={`damage ${side}`} style={at(hit.to)}>
+        <div
+          className={`damage ${side}`}
+          style={{ ...at(hit.to), marginLeft: `calc(var(--token) * ${shift})` }}
+        >
           <b>−{hit.damage}</b>
         </div>
       )}
@@ -181,7 +210,7 @@ function Blow({ side, hit, poke }: { side: 'squad' | 'enemy'; hit: Exchange['dea
 }
 
 /** Everything that does not move. Memoised so the SVG is painted once per result. */
-const Terrain = memo(function Terrain({ outcomes }: Pick<Props, 'outcomes'>) {
+const Terrain = memo(function Terrain({ outcomes, hit }: Pick<Props, 'outcomes'> & { hit?: FinalEnd }) {
   const fallen = (side: 'squad' | 'enemy', lane: string) =>
     CAPTURABLE.some(
       (id) => TOWER_LANE[id] === lane && outcomes[id] === (side === 'squad' ? 'LOSE' : 'WIN'),
@@ -221,10 +250,10 @@ const Terrain = memo(function Terrain({ outcomes }: Pick<Props, 'outcomes'>) {
       {(['squad', 'enemy'] as const).map((side) => (
         <div key={side} className="layer">
           <div
-            className={`base ${side}${
-              outcomes.final === (side === 'squad' ? 'LOSE' : 'WIN') ? ' fallen' : ''
+            className={`base ${side}${side === 'enemy' && hit === 'won' ? ' destroyed' : ''}${
+              side === 'squad' && hit === 'lost' ? ' damaged' : ''
             }`}
-            style={at([side === 'squad' ? 7 : 93, 50])}
+            style={at(NEXUS[side])}
           />
           {(['top', 'mid', 'bot'] as const).map((lane) => (
             <div
@@ -235,6 +264,22 @@ const Terrain = memo(function Terrain({ outcomes }: Pick<Props, 'outcomes'>) {
           ))}
         </div>
       ))}
+      {hit === 'won' && (
+        <div className="nexus-blast" style={at(NEXUS.enemy)}>
+          <span />
+          {Array.from({ length: SHARDS }, (_, i) => (
+            <i
+              key={i}
+              style={
+                {
+                  '--angle': `${(i * 360) / SHARDS + 12}deg`,
+                  '--reach': `${0.85 + ((i * 7) % 5) * 0.13}`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+        </div>
+      )}
     </>
   )
 })

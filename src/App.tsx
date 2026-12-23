@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { playSound } from './audio.ts'
 import { DraftScreen } from './components/DraftScreen.tsx'
 import { FinalScreen } from './components/FinalScreen.tsx'
 import { Guide } from './components/Guide.tsx'
@@ -49,6 +50,7 @@ export function App() {
   }
 
   function startSimulation(picks: ItemId[], dropped: ItemId[]) {
+    playSound('start')
     setResults([...results, playGame(picks, match[results.length].style)])
     setScreen({ name: 'simulation', dropped })
   }
@@ -63,6 +65,7 @@ export function App() {
     if (isNewBest) {
       setBest(total)
       saveBestScore(total)
+      playSound('best')
     }
     setScreen({ name: 'final', isNewBest })
   }

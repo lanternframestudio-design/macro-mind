@@ -17,29 +17,44 @@ export type ScenePhase = PhaseId | 'start'
 export const LANE_Y = { top: 15, mid: 50, bot: 85 } as const
 export type Lane = keyof typeof LANE_Y
 
+/** What each phase is fought over. The final fight starts in the middle of the mid lane. */
 export const OBJECTIVES: Record<PhaseId, Point> = {
   early: [36, 33],
   dragon: [52, 68],
   baron: [56, 32],
-  final: [93, 50],
+  final: [50, 50],
 }
 
-const FIGHT_CENTRE: Record<PhaseId, Point> = { ...OBJECTIVES, final: [81, 49] }
+export const NEXUS = { squad: [7, 50], enemy: [93, 50] } as const satisfies Record<string, Point>
+
+/** How the final fight ends on the map: at the enemy Nexus, at yours, or still in mid. */
+export type FinalEnd = 'won' | 'lost' | 'contested'
+
+/** A gap this small ends level on the map, even though a lead of 2 scores as a win. */
+const CONTESTED_GAP = 2
+
+export function finalEnd({ player, enemy }: { player: number; enemy: number }): FinalEnd {
+  if (Math.abs(player - enemy) <= CONTESTED_GAP) return 'contested'
+  return player > enemy ? 'won' : 'lost'
+}
 
 const SQUAD: Record<ScenePhase, Formation> = {
   start: { T: [15, 24], J: [19, 38], M: [21, 50], B: [15, 76], S: [19, 63] },
   early: { T: [42, 15], J: [30, 36], M: [42, 50], B: [43, 85], S: [37, 79] },
   dragon: { T: [40, 58], J: [46, 71], M: [44, 63], B: [40, 77], S: [47, 81] },
   baron: { T: [47, 21], J: [50, 36], M: [44, 40], B: [42, 29], S: [51, 47] },
-  final: { T: [75, 34], J: [78, 44], M: [72, 51], B: [70, 62], S: [76, 60] },
+  final: { T: [43, 35], J: [46, 45], M: [40, 50], B: [40, 63], S: [45, 57] },
 }
+
+/** Around the enemy Nexus. Mirrored, it is the enemy around yours. */
+const SIEGE: Formation = { T: [85, 23], J: [81, 36], M: [79, 50], B: [85, 77], S: [81, 64] }
 
 const ENEMY: Record<ScenePhase, Formation> = {
   start: { T: [85, 24], J: [81, 38], M: [79, 50], B: [85, 76], S: [81, 63] },
   early: { T: [52, 15], J: [43, 32], M: [53, 50], B: [54, 85], S: [60, 79] },
   dragon: { T: [65, 58], J: [58, 65], M: [63, 69], B: [66, 79], S: [58, 78] },
   baron: { T: [62, 19], J: [63, 33], M: [68, 26], B: [70, 38], S: [62, 44] },
-  final: { T: [87, 32], J: [84, 42], M: [87, 52], B: [90, 66], S: [84, 61] },
+  final: { T: [58, 37], J: [55, 46], M: [61, 50], B: [61, 63], S: [55, 57] },
 }
 
 const GROUP_ITEMS: readonly ItemId[] = ['teamfight-wombo', 'hard-engage', 'protect-carry']
@@ -61,7 +76,18 @@ function shifted(formation: Formation, dx: number): Formation {
   ) as unknown as Formation
 }
 
-export function squadFormation(phase: ScenePhase, picks: ReadonlySet<ItemId>): Formation {
+function mirrored(formation: Formation): Formation {
+  return Object.fromEntries(
+    ROLES.map((role) => [role, [100 - formation[role][0], formation[role][1]]]),
+  ) as unknown as Formation
+}
+
+export function squadFormation(
+  phase: ScenePhase,
+  picks: ReadonlySet<ItemId>,
+  end?: FinalEnd,
+): Formation {
+  if (end === 'won') return SIEGE
   let formation = SQUAD[phase]
   if (phase === 'start') return formation
 
@@ -84,7 +110,8 @@ export function squadFormation(phase: ScenePhase, picks: ReadonlySet<ItemId>): F
   return formation
 }
 
-export function enemyFormation(phase: ScenePhase, style: StyleId): Formation {
+export function enemyFormation(phase: ScenePhase, style: StyleId, end?: FinalEnd): Formation {
+  if (end === 'lost') return mirrored(SIEGE)
   const formation = ENEMY[phase]
   if (phase === 'start') return formation
   switch (style) {
@@ -128,13 +155,13 @@ export function hasVision(picks: ReadonlySet<ItemId>): boolean {
 /** One ward circle per vision item, around whatever is being fought over. */
 export function wards(phase: ScenePhase, picks: ReadonlySet<ItemId>): Point[] {
   if (phase === 'start') return []
-  const [x, y] = FIGHT_CENTRE[phase]
+  const [x, y] = OBJECTIVES[phase]
   const count = [...picks].filter((id) => (getItem(id).stats.V ?? 0) > 0).length
   return WARD_OFFSETS.slice(0, count).map(([dx, dy]) => [x + dx, y + dy])
 }
 
 export function fightCentre(phase: ScenePhase): Point {
-  return phase === 'start' ? [50, 50] : FIGHT_CENTRE[phase]
+  return phase === 'start' ? [50, 50] : OBJECTIVES[phase]
 }
 
 export interface MinionWave {
