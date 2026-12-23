@@ -281,7 +281,7 @@ function CoachCall({ text, alert }: { text: string; alert: string }) {
       <span className="coach-face">
         <Headset aria-hidden="true" />
       </span>
-      <div className={`bubble${text || alert ? '' : ' idle'}`} aria-live="polite">
+      <div className="panel bubble" aria-live="polite">
         <p className="eyebrow">Coach's call</p>
         {text ? (
           <p key={text} className="bubble-text">
@@ -293,11 +293,7 @@ function CoachCall({ text, alert }: { text: string; alert: string }) {
             {alert}
           </p>
         ) : (
-          <p className="typing" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </p>
+          <p className="muted">Watching the fight.</p>
         )}
       </div>
     </div>
@@ -319,7 +315,7 @@ function PhaseLog({ result, resolved, current }: PhaseLogProps) {
         const shown = i < resolved
         const state = shown ? outcome.toLowerCase() : i === current ? 'playing' : 'waiting'
         return (
-          <li key={phase.id} className={state}>
+          <li key={phase.id} className={`panel ${state}`}>
             <Icon aria-hidden="true" />
             <h3>{phase.name}</h3>
             {shown && (
@@ -360,7 +356,7 @@ function GameSummary({ results, onContinue }: Pick<Props, 'results' | 'onContinu
     >
       <div>
         <h2>
-          {GAME_TEXT[result.outcome]} <b className="gold">+{score.total}</b>
+          {GAME_TEXT[result.outcome]} <b>+{score.total}</b>
         </h2>
         <p className="muted">
           {parts.join(' + ')}
@@ -373,7 +369,7 @@ function GameSummary({ results, onContinue }: Pick<Props, 'results' | 'onContinu
           <b>Coach's tip</b> {result.tip.text}
         </span>
       </p>
-      <button className="button primary large" onClick={onContinue}>
+      <button className="button primary action" onClick={onContinue}>
         {isLast ? 'See final score' : 'Next game'}
         <ArrowRight aria-hidden="true" />
       </button>

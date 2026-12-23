@@ -4,11 +4,13 @@ import { STAT_LOOK } from '../theme.tsx'
 
 interface TopBarProps {
   onHelp: () => void
-  /** Screen-specific controls between the brand and the help button. */
+  /** Screen-specific status between the brand and the help button. */
   children?: React.ReactNode
+  /** The screen's main button, at the far end of the bar. */
+  action?: React.ReactNode
 }
 
-export function TopBar({ onHelp, children }: TopBarProps) {
+export function TopBar({ onHelp, children, action }: TopBarProps) {
   return (
     <header className={`top-bar${children ? ' has-controls' : ''}`}>
       <p className="brand">
@@ -18,10 +20,11 @@ export function TopBar({ onHelp, children }: TopBarProps) {
         Macro Mind
       </p>
       {children}
-      <button className="button ghost help" onClick={onHelp}>
+      <button className="button help" onClick={onHelp}>
         <CircleQuestionMark aria-hidden="true" />
         <span>How to play</span>
       </button>
+      {action}
     </header>
   )
 }

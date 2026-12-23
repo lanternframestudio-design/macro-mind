@@ -114,6 +114,10 @@ export function App() {
             isNewBest={screen.isNewBest}
             onHelp={openGuide}
             onPlayAgain={startMatch}
+            onChangeSetup={() => {
+              startMatch()
+              openDraft()
+            }}
           />
         )
     }

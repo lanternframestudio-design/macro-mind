@@ -14,8 +14,8 @@ const STEPS = [
   },
 ] as const
 
-const GAP = 14
-const EDGE = 12
+const GAP = 16
+const EDGE = 16
 /** Room kept free for the step card next to a highlighted area. */
 const CARD_HEIGHT = 230
 
@@ -81,7 +81,10 @@ function useSpotlight(target: string): Box | null {
   const [box, setBox] = useState<Box | null>(null)
 
   useLayoutEffect(() => {
-    const element = document.querySelector<HTMLElement>(`[data-guide="${target}"]`)
+    // An area can exist twice, with one copy hidden at this screen size.
+    const element = [
+      ...document.querySelectorAll<HTMLElement>(`[data-guide="${target}"]`),
+    ].find((candidate) => candidate.getClientRects().length > 0)
     if (!element) {
       setBox(null)
       return
@@ -92,7 +95,7 @@ function useSpotlight(target: string): Box | null {
       const isTall = rect.height > innerHeight / 2
       const room = innerHeight - rect.top - CARD_HEIGHT - GAP * 2
       const height = isTall ? Math.min(rect.height, room) : rect.height
-      setBox({ top: rect.top - 6, left: rect.left - 6, width: rect.width + 12, height: height + 12 })
+      setBox({ top: rect.top - 8, left: rect.left - 8, width: rect.width + 16, height: height + 16 })
     }
     element.scrollIntoView({
       block: element.offsetHeight > innerHeight / 2 ? 'start' : 'center',

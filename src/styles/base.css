@@ -1,44 +1,72 @@
 :root {
-  --bg: #0b1020;
-  --surface: #121a30;
-  --surface-2: #1a2542;
-  --edge: rgb(148 178 230 / 0.14);
-  --edge-strong: rgb(148 178 230 / 0.28);
-  --text: #eef3fc;
-  --muted: #9fb0cc;
-  --cyan: #22d3ee;
-  --blue: #3b82f6;
-  --gold: #fbbf24;
-  --win: #22d3ee;
-  --lose: #fb7185;
-  --draw: #cbd5e1;
-  --red: #f43f5e;
-  --radius: 16px;
+  /* Spacing, on an 8px scale with 4px and 12px half steps */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+
+  /* Type */
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.75rem;
+  --text-2xl: 2.5rem;
+
+  /* Surfaces, from back to front */
+  --bg: #0b0f17;
+  --surface: #111827;
+  --surface-2: #1a2233;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.18);
+
+  /* Text and state colours. All meet WCAG AA on every surface above. */
+  --text: #f3f4f6;
+  --muted: #a3adbd;
+  --accent: #22d3ee;
+  --on-accent: #06202a;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --danger: #f87171;
+  --on-state: #0b0f17;
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 24px -12px rgb(0 0 0 / 0.5);
+  --fast: 150ms;
+  --slow: 250ms;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --spring: cubic-bezier(0.3, 1.6, 0.5, 1);
+
+  --page: 1200px;
+  --gutter: clamp(16px, 4vw, 32px);
+  /* Heights of the two sticky bars, for everything that has to stay clear of them */
+  --top-h: 69px;
+  --dock-h: 45px;
 
   color-scheme: dark;
   color: var(--text);
   background: var(--bg);
-  /* 16px on phones and laptops, growing to 22px on large booth displays. */
-  font: 400 clamp(16px, 9.5px + 0.5vw, 22px) / 1.45 'Inter Variable', Inter, system-ui, sans-serif;
+  font: 400 var(--text-md) / 1.5 'Inter Variable', Inter, system-ui, sans-serif;
   -webkit-text-size-adjust: 100%;
 }
 
-/* A fixed layer instead of a fixed background, which would repaint on scroll. */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(60rem 36rem at 88% -10%, rgb(59 130 246 / 0.2), transparent 70%),
-    radial-gradient(48rem 32rem at -8% 108%, rgb(34 211 238 / 0.11), transparent 70%);
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 * {
-  box-sizing: border-box;
+  min-width: 0;
   margin: 0;
+}
+
+body {
+  overflow-wrap: anywhere;
 }
 
 ol,
@@ -47,35 +75,51 @@ ul {
   list-style: none;
 }
 
+dd {
+  margin: 0;
+}
+
+img,
+svg,
+video,
+canvas {
+  max-width: 100%;
+}
+
 h1,
 h2,
 h3 {
-  line-height: 1.1;
-  letter-spacing: -0.02em;
+  line-height: 1.25;
   text-wrap: balance;
 }
 
-h2 {
-  font-size: 1.05rem;
+h1 {
+  font-size: var(--text-2xl);
   font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 h3 {
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--text-sm);
+  font-weight: 600;
 }
 
-p {
-  text-wrap: pretty;
+b {
+  font-weight: 600;
 }
 
-svg {
-  flex: none;
-}
-
+/* Icons come in three sizes: 16, 20 and 24px. This is the default one. */
 svg.lucide {
-  width: 1.2em;
-  height: 1.2em;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
 }
 
 button {
@@ -87,8 +131,8 @@ button {
 }
 
 :focus-visible {
-  outline: 3px solid var(--cyan);
-  outline-offset: 3px;
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .visually-hidden {
@@ -96,6 +140,7 @@ button {
   width: 1px;
   height: 1px;
   overflow: hidden;
+  white-space: nowrap;
   clip-path: inset(50%);
 }
 
@@ -103,101 +148,125 @@ button {
   color: var(--muted);
 }
 
-.gold {
-  color: var(--gold);
-}
-
 .eyebrow {
   display: flex;
-  gap: 0.45em;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
   align-items: center;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--cyan);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--muted);
 }
 
+/* The one card style: scouting, draft, phases, results and rank all use it. */
 .panel {
-  min-width: 0;
-  padding: 16px;
-  background: linear-gradient(160deg, rgb(26 37 66 / 0.85), rgb(18 26 48 / 0.85));
-  border: 1px solid var(--edge);
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
-/* Buttons */
+.track {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  background: rgb(255 255 255 / 0.1);
+  border-radius: 3px;
+}
+
+.track i {
+  display: block;
+  height: 100%;
+  background: var(--tone, var(--accent));
+  transform-origin: left;
+  transition: scale var(--slow) var(--ease);
+}
+
+/* Buttons: secondary by default, plus primary and ghost */
 
 .button {
   display: inline-flex;
-  gap: 0.5em;
+  flex: none;
+  gap: var(--space-2);
   justify-content: center;
   align-items: center;
-  min-height: 48px;
-  padding: 0 1.1em;
-  font-weight: 600;
-  white-space: nowrap;
-  background: var(--surface-2);
-  border: 1px solid var(--edge-strong);
-  border-radius: 12px;
-  transition:
-    translate 0.2s var(--ease),
-    scale 0.2s var(--ease),
-    background-color 0.2s,
-    border-color 0.2s,
-    box-shadow 0.2s;
-}
-
-.button:hover:not(:disabled) {
-  background: #243256;
-  border-color: rgb(34 211 238 / 0.5);
-  translate: 0 -1px;
-}
-
-.button:active:not(:disabled) {
-  scale: 0.96;
-  translate: 0 0;
-}
-
-.button:disabled {
-  color: #7688a8;
-  cursor: not-allowed;
-  background: rgb(26 37 66 / 0.5);
-  border-color: var(--edge);
-}
-
-.button.small {
+  max-width: 100%;
   min-height: 44px;
-  padding: 0 0.85em;
-  font-size: 0.925rem;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  transition:
+    background-color var(--fast),
+    border-color var(--fast),
+    color var(--fast),
+    scale var(--fast);
+}
+
+.button:hover {
+  background: #26314a;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.button:active {
+  scale: 0.98;
+}
+
+.button.primary {
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.button.primary:hover {
+  background: #67e8f9;
+  border-color: #67e8f9;
 }
 
 .button.ghost {
+  color: var(--muted);
   background: transparent;
-}
-
-.button.primary:not(:disabled) {
-  color: #04141f;
-  background: linear-gradient(120deg, #3fe0f7, var(--cyan) 45%, #4aa8f8);
   border-color: transparent;
-  box-shadow: 0 6px 28px -8px rgb(34 211 238 / 0.65);
 }
 
-.button.primary:hover:not(:disabled) {
-  box-shadow: 0 10px 36px -8px rgb(34 211 238 / 0.85);
+.button.ghost:hover {
+  color: var(--text);
+  background: rgb(255 255 255 / 0.07);
 }
 
-.button.large {
-  min-height: 60px;
-  padding: 0 1.5em;
-  font-size: 1.125rem;
-  font-weight: 700;
+.button:disabled {
+  color: #8d97a8;
+  cursor: not-allowed;
+  background: var(--surface-2);
+  border-color: var(--border);
+  scale: 1;
 }
 
-.button.huge {
-  min-height: 76px;
-  padding: 0 2.2em;
-  font-size: 1.5rem;
-  font-weight: 750;
-  border-radius: var(--radius);
+.button.ghost:disabled {
+  background: transparent;
+  border-color: transparent;
+}
+
+.button[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.button.action {
+  min-width: 160px;
+  min-height: 48px;
+  padding-inline: var(--space-6);
+  font-size: var(--text-md);
+}
+
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
 }
 
 /* Page frame */
@@ -211,198 +280,167 @@ button {
 .screen > main {
   flex: 1;
   width: 100%;
-  max-width: 92rem;
-  margin: 0 auto;
-  padding: 16px clamp(14px, 2.2vw, 32px);
+  max-width: var(--page);
+  margin-inline: auto;
+  padding: var(--space-6) var(--gutter) var(--space-8);
 }
 
 .top-bar,
 .dock {
   position: sticky;
   z-index: 5;
-  background: rgb(11 16 32 / 0.8);
-  backdrop-filter: blur(14px);
+  padding-inline: max(var(--gutter), calc((100% - var(--page)) / 2 + var(--gutter)));
+  background: rgb(11 15 23 / 0.92);
+  backdrop-filter: blur(12px);
 }
 
 .top-bar {
   top: 0;
   display: flex;
-  gap: 12px clamp(12px, 2vw, 28px);
-  justify-content: space-between;
+  gap: var(--space-4);
   align-items: center;
-  padding: 10px clamp(14px, 2.2vw, 32px);
-  border-bottom: 1px solid var(--edge);
+  min-height: var(--top-h);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border);
 }
 
 .brand {
   display: flex;
-  gap: 0.5em;
+  flex: none;
+  gap: var(--space-2);
   align-items: center;
-  font-size: 1.05rem;
-  font-weight: 750;
-  letter-spacing: -0.02em;
+  font-weight: 700;
   white-space: nowrap;
 }
 
 .brand svg {
-  width: 1.7em;
-  height: 1.7em;
+  width: 24px;
+  height: 24px;
   fill: none;
-  stroke: var(--cyan);
+  stroke: var(--accent);
   stroke-width: 3.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
+.top-bar:not(.has-controls) .help {
+  margin-left: auto;
+}
+
 .dock {
   bottom: 0;
-  display: flex;
-  gap: 10px 28px;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px clamp(14px, 2.2vw, 32px);
-  padding-bottom: max(10px, env(safe-area-inset-bottom));
-  border-top: 1px solid var(--edge);
+  padding-block: var(--space-3);
+  padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
 }
 
 .legend {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px clamp(14px, 1.6vw, 26px);
-  font-size: 0.875rem;
+  gap: var(--space-2) var(--space-6);
+  font-size: var(--text-xs);
 }
 
-.legend div {
+.legend div,
+.legend dt {
   display: flex;
-  gap: 0.45em;
+  gap: var(--space-2);
   align-items: center;
 }
 
 .legend dt {
-  display: flex;
-  gap: 0.35em;
-  align-items: center;
-  font-weight: 650;
+  font-weight: 600;
 }
 
-.legend svg {
+.legend svg.lucide {
+  width: 16px;
+  height: 16px;
   color: var(--tone);
 }
 
 .legend dd {
-  margin: 0;
   color: var(--muted);
 }
 
-/* Result pills */
-
 .pill {
-  display: inline-block;
-  padding: 0.15em 0.7em;
-  font-size: 0.875rem;
-  font-weight: 700;
+  flex: none;
+  padding: 2px var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
   white-space: nowrap;
-  border-radius: 8px;
+  border: 1px solid currentcolor;
+  border-radius: 6px;
 }
 
 .pill.win {
-  color: #04141f;
-  background: var(--win);
+  color: var(--success);
 }
 
 .pill.draw {
-  color: #0f172a;
-  background: var(--draw);
+  color: var(--muted);
 }
 
 .pill.lose {
-  color: #2a0510;
-  background: var(--lose);
+  color: var(--danger);
 }
 
 .tip {
   display: flex;
-  gap: 0.6em;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
 }
 
-.tip > svg {
-  margin-top: 0.1em;
-  color: var(--gold);
-}
-
-.tip b {
-  color: var(--gold);
+.tip > svg.lucide {
+  color: var(--accent);
 }
 
 .best {
-  display: inline-flex;
-  gap: 0.5em;
+  display: flex;
+  gap: var(--space-2);
   align-items: center;
 }
 
-.best svg,
-.best b {
-  color: var(--gold);
-}
-
-.best b {
-  font-size: 1.2em;
+.best svg {
+  color: var(--accent);
 }
 
 @keyframes rise {
   from {
     opacity: 0;
-    translate: 0 14px;
+    translate: 0 8px;
   }
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1023px) {
   .legend dd {
     display: none;
   }
 }
 
-/* The draft shares this bar with the start button, so the meanings need more room. */
-@media (max-width: 1500px) {
-  .dock:has(.dock-start) .legend dd {
-    display: none;
+@media (max-width: 767px) {
+  h1 {
+    font-size: var(--text-xl);
   }
-}
 
-@media (max-width: 700px) {
+  .button.action {
+    width: 100%;
+  }
+
   .legend {
     display: grid;
-    flex: 1;
-    grid-template-columns: repeat(5, 1fr);
-    gap: 0;
-    font-size: 0.78rem;
-  }
-
-  .legend div {
-    justify-content: center;
+    grid-template-columns: repeat(5, auto);
+    gap: var(--space-2);
+    justify-content: space-between;
   }
 
   .legend dt {
     flex-direction: column;
-    gap: 1px;
+    gap: 2px;
+    line-height: 1.25;
   }
 
-  .help span {
-    display: none;
-  }
-
-  .help {
-    width: 48px;
-    padding: 0;
-  }
-
-  .top-bar:not(.has-controls) .help span {
-    display: inline;
-  }
-
-  .top-bar:not(.has-controls) .help {
-    width: auto;
-    padding: 0 1em;
+  :root {
+    --dock-h: 63px;
   }
 }
 
