@@ -323,8 +323,18 @@ button {
   stroke-linejoin: round;
 }
 
-.top-bar:not(.has-controls) .help {
+.top-bar:not(.has-controls) .sound-toggle {
   margin-left: auto;
+}
+
+.sound-toggle {
+  width: 44px;
+  padding: 0;
+}
+
+/* The two utility buttons sit closer together than the rest of the bar. */
+.sound-toggle + .help {
+  margin-left: calc(var(--space-2) * -1);
 }
 
 .dock {

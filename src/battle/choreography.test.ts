@@ -5,9 +5,11 @@ import { ITEMS, type ItemId } from '../game/items.ts'
 import { ITEM_ICONS } from '../theme.tsx'
 import {
   LANE_Y,
+  NEXUS,
   ROLES,
   enemyFormation,
   exchanges,
+  finalEnd,
   hasVision,
   squadFormation,
   teleporter,
@@ -28,6 +30,8 @@ describe('battle staging', () => {
       const formations = [
         ...plans.map((plan) => squadFormation(id, plan)),
         ...STYLE_IDS.map((style) => enemyFormation(id, style)),
+        squadFormation(id, picks(), 'won'),
+        enemyFormation(id, 'teamfight', 'lost'),
       ]
       for (const point of [...formations.flatMap((f) => ROLES.map((r) => f[r])), ...plans.flatMap((p) => wards(id, p))]) {
         for (const value of point) {
@@ -53,6 +57,25 @@ describe('battle staging', () => {
     expect(teleporter('early', picks('teleport-join'))).toBeNull()
     expect(wards('baron', picks('ward-early', 'control-ward'))).toHaveLength(2)
     expect(hasVision(picks('poke'))).toBe(false)
+  })
+
+  it('ends the final fight where the score says it ended', () => {
+    expect(finalEnd({ player: 13, enemy: 10 })).toBe('won')
+    expect(finalEnd({ player: 9, enemy: 12 })).toBe('lost')
+    for (const player of [10, 11, 12, 13, 14]) expect(finalEnd({ player, enemy: 12 })).toBe('contested')
+
+    const near = (formation: Formation, [x]: readonly number[]) =>
+      ROLES.every((role) => Math.abs(formation[role][0] - x) < 25)
+    for (const style of STYLE_IDS) {
+      for (const plan of [picks(), picks('split-push'), picks('teamfight-wombo')]) {
+        expect(near(squadFormation('final', plan, 'won'), NEXUS.enemy)).toBe(true)
+        expect(near(enemyFormation('final', style, 'lost'), NEXUS.squad)).toBe(true)
+        // The losers, and both teams in a close fight, stay where they fought.
+        expect(squadFormation('final', plan, 'lost')).toEqual(squadFormation('final', plan))
+        expect(enemyFormation('final', style, 'won')).toEqual(enemyFormation('final', style))
+        expect(squadFormation('final', plan, 'contested')).toEqual(squadFormation('final', plan))
+      }
+    }
   })
 
   it('splits totals into damage numbers that add up', () => {

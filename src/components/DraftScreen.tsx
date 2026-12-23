@@ -1,5 +1,6 @@
 import { Binoculars, Play, Sparkles, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
+import { playSound } from '../audio.ts'
 import { canAfford, loadSet, trimToBudget } from '../game/draft.ts'
 import { ENEMIES } from '../game/enemies.ts'
 import { PHASES, squadStats, type StyleId } from '../game/engine.ts'
@@ -56,6 +57,8 @@ export function DraftScreen({ game, hintStyle, paused, onHelp, onStart }: Props)
   const active = new Set(activeSets(pickSet).map((set) => set.id))
 
   function change(next: ItemId[]) {
+    if (totalCost(next) > Math.max(BUDGET, cost)) playSound('blocked')
+    else playSound(next.length < picks.length ? 'deselect' : 'select')
     setPicks(next)
     setBlocked(null)
     setAdded({ ids: next.filter((id) => !pickSet.has(id)), key: added.key + 1 })
@@ -64,7 +67,10 @@ export function DraftScreen({ game, hintStyle, paused, onHelp, onStart }: Props)
   function toggle(id: ItemId) {
     if (pickSet.has(id)) change(picks.filter((pick) => pick !== id))
     else if (canAfford(picks, id)) change([...picks, id])
-    else setBlocked({ id, key: (blocked?.key ?? 0) + 1 })
+    else {
+      playSound('blocked')
+      setBlocked({ id, key: (blocked?.key ?? 0) + 1 })
+    }
   }
 
   let hint = ''

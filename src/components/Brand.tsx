@@ -1,4 +1,6 @@
-import { CircleQuestionMark } from 'lucide-react'
+import { CircleQuestionMark, Volume2, VolumeX } from 'lucide-react'
+import { useState } from 'react'
+import { isSoundOn, setSoundOn } from '../audio.ts'
 import { STATS, STAT_NAMES } from '../game/items.ts'
 import { STAT_LOOK } from '../theme.tsx'
 
@@ -20,12 +22,34 @@ export function TopBar({ onHelp, children, action }: TopBarProps) {
         Macro Mind
       </p>
       {children}
+      <SoundToggle />
       <button className="button help" onClick={onHelp}>
         <CircleQuestionMark aria-hidden="true" />
         <span>How to play</span>
       </button>
       {action}
     </header>
+  )
+}
+
+function SoundToggle() {
+  const [on, setOn] = useState(isSoundOn)
+  const Icon = on ? Volume2 : VolumeX
+
+  function toggle() {
+    setSoundOn(!on)
+    setOn(!on)
+  }
+
+  return (
+    <button
+      className="button sound-toggle"
+      aria-label={on ? 'Turn sound off' : 'Turn sound on'}
+      title={on ? 'Sound is on' : 'Sound is off'}
+      onClick={toggle}
+    >
+      <Icon aria-hidden="true" />
+    </button>
   )
 }
 

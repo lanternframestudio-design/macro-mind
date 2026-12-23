@@ -1,17 +1,28 @@
-import { ArrowRight, FastForward, Headset, Lightbulb, SkipForward, TriangleAlert } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  FastForward,
+  Headset,
+  Lightbulb,
+  MapPin,
+  SkipForward,
+  TriangleAlert,
+} from 'lucide-react'
+import { useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { playSound, type SoundName } from '../audio.ts'
 import { BattleMap, type SceneStage } from '../battle/BattleMap.tsx'
 import {
   HITS_PER_PHASE,
   enemyFormation,
   exchanges,
+  finalEnd,
   squadFormation,
+  type FinalEnd,
 } from '../battle/choreography.ts'
 import type { Matchup } from '../game/enemies.ts'
 import { PHASES, type GameResult, type Outcome, type PhaseId } from '../game/engine.ts'
 import { STAT_NAMES, getItem, type ItemId } from '../game/items.ts'
 import { GAMES_PER_MATCH, scoreMatch } from '../game/scoring.ts'
-import { useRatedTimeout } from '../hooks/timing.ts'
+import { prefersReducedMotion, useRatedTimeout } from '../hooks/timing.ts'
 import { PHASE_ICONS, STAT_LOOK } from '../theme.tsx'
 import { StatLegend, TopBar } from './Brand.tsx'
 import { EnemyCard } from './EnemyCard.tsx'
@@ -27,9 +38,33 @@ const STAGES: readonly { stage: SceneStage; ms: number }[] = [
 ]
 const LINE_UP_MS = 300
 const LAST_STEP = PHASES.length * STAGES.length
+const FINAL_FIGHT_STEP = LAST_STEP - STAGES.length
+const FINAL_RESULT_STEP = LAST_STEP - 1
 
-/** The stamp lands beside the objective, so the capture stays visible. */
-const STAMP_X: Record<PhaseId, string> = { early: '72%', dragon: '25%', baron: '25%', final: '36%' }
+/**
+ * The final fight is one quick run: the clash, the march to a Nexus and the hit on it.
+ * From the first blow to the last effect it stays under 2 seconds.
+ */
+const FINAL_HIT_MS = 175
+const MARCH_MS = 500
+
+/** The stamp lands beside the action, so the capture or the Nexus stays visible. */
+const STAMP_X: Record<Exclude<PhaseId, 'final'> | FinalEnd, string> = {
+  early: '72%',
+  dragon: '25%',
+  baron: '25%',
+  won: '32%',
+  lost: '68%',
+  contested: '25%',
+}
+
+const LOCATION: Record<FinalEnd, string> = {
+  won: 'Enemy base',
+  lost: 'Your base',
+  contested: 'Mid lane',
+}
+
+const OUTCOME_SOUND: Record<Outcome, SoundName> = { WIN: 'win', DRAW: 'draw', LOSE: 'lose' }
 
 const OUTCOME_TEXT: Record<Outcome, string> = { WIN: 'Win', DRAW: 'Draw', LOSE: 'Lose' }
 export const GAME_TEXT: Record<Outcome, string> = {
@@ -59,15 +94,39 @@ export function SimulationScreen(props: Props) {
   const done = step >= LAST_STEP
   const phaseIndex = done ? PHASES.length - 1 : Math.floor(Math.max(step, 0) / STAGES.length)
   const stageIndex = done ? STAGES.length - 1 : Math.max(step, 0) % STAGES.length
-  const { stage, ms } = STAGES[stageIndex]
+  const { stage } = STAGES[stageIndex]
+  const isFinal = phaseIndex === PHASES.length - 1
+  const ms = isFinal && stage === 'hit' ? FINAL_HIT_MS : STAGES[stageIndex].ms
   const lineUp = step < 0
   const resolved = done ? PHASES.length : phaseIndex + (stage === 'result' ? 1 : 0)
 
   const rate = paused ? 0 : speed
-  useRatedTimeout(step, lineUp ? LINE_UP_MS : ms, done ? 0 : rate, () => setStep(step + 1))
+  useRatedTimeout(step, lineUp ? LINE_UP_MS : ms, done ? 0 : rate, () => {
+    const next = step + 1
+    // Reduced motion goes straight to how the final fight ended.
+    setStep(next === FINAL_FIGHT_STEP && prefersReducedMotion() ? FINAL_RESULT_STEP : next)
+  })
+
+  const current = result.phases[phaseIndex]
+  const end = step >= FINAL_RESULT_STEP ? finalEnd(current) : undefined
+  const [arrived, setArrived] = useState(false)
+  const march = end === 'contested' || prefersReducedMotion() ? 0 : MARCH_MS
+  useRatedTimeout(end, march, end && !arrived ? rate : 0, () => {
+    setArrived(true)
+    if (end === 'won') playSound('victory')
+    else if (end === 'lost') playSound('defeat')
+    else playSound(OUTCOME_SOUND[current.outcome])
+  })
+
+  const playStepSound = useEffectEvent(() => {
+    if (lineUp || done) return
+    if (!isFinal && stage === 'result') playSound(OUTCOME_SOUND[current.outcome])
+    if (step === FINAL_FIGHT_STEP + 1) playSound('clash')
+  })
+  useEffect(() => playStepSound(), [step])
 
   const scene = useRef<HTMLDivElement>(null)
-  usePlaybackRate(scene, rate, step)
+  usePlaybackRate(scene, rate, `${step} ${arrived}`)
 
   const picks = useMemo(() => new Set(result.picks), [result])
   const fights = useMemo(
@@ -89,7 +148,6 @@ export function SimulationScreen(props: Props) {
     [result, resolved],
   )
 
-  const current = result.phases[phaseIndex]
   // Stage 0 is the move, so the stage index is also the number of blows traded so far.
   const traded = done ? [] : fights[phaseIndex].slice(0, stageIndex)
   const tally = stage === 'result' ? current : (traded.at(-1) ?? { player: 0, enemy: 0 })
@@ -104,7 +162,11 @@ export function SimulationScreen(props: Props) {
             ref={scene}
             className={`scene${showResult ? ` struck-${current.outcome.toLowerCase()}` : ''}`}
           >
-            <PhaseBanner index={phaseIndex} outcomes={outcomes} />
+            <PhaseBanner
+              index={phaseIndex}
+              outcomes={outcomes}
+              location={isFinal ? LOCATION[end ?? 'contested'] : undefined}
+            />
             <BattleMap
               phase={lineUp ? 'start' : current.phase}
               previous={phaseIndex === 0 ? 'start' : PHASES[phaseIndex - 1].id}
@@ -113,20 +175,28 @@ export function SimulationScreen(props: Props) {
               stage={stage}
               exchanges={traded}
               outcomes={outcomes}
+              end={end}
+              arrived={arrived}
             />
             {showResult && (
               <div
                 key={`stamp-${current.phase}`}
-                className={`stamp ${current.outcome.toLowerCase()}`}
-                style={{ left: STAMP_X[current.phase] }}
+                className={`stamp ${current.outcome.toLowerCase()} ${end ?? ''}`}
+                style={{ left: STAMP_X[current.phase === 'final' ? finalEnd(current) : current.phase] }}
               >
                 {OUTCOME_TEXT[current.outcome]}
               </div>
             )}
-            {showResult && current.outcome === 'WIN' && <Confetti />}
+            {showResult && current.outcome === 'WIN' && <Confetti brief={isFinal} />}
           </div>
 
-          <TugOfWar player={tally.player} enemy={tally.enemy} />
+          <div className="tug-area">
+            <TugOfWar player={tally.player} enemy={tally.enemy} />
+            <p className="stakes">
+              Losing the final fight lets the enemy push toward your base; winning lets you finish
+              theirs.
+            </p>
+          </div>
 
           {done ? (
             <GameSummary results={results} onContinue={onContinue} />
@@ -182,16 +252,26 @@ export function SimulationScreen(props: Props) {
 interface PhaseBannerProps {
   index: number
   outcomes: Partial<Record<PhaseId, Outcome>>
+  /** Where the fight is. Only the final fight moves around. */
+  location?: string
 }
 
-function PhaseBanner({ index, outcomes }: PhaseBannerProps) {
+function PhaseBanner({ index, outcomes, location }: PhaseBannerProps) {
   const phase = PHASES[index]
   const PhaseIcon = PHASE_ICONS[phase.id]
   return (
     <div className="scene-head">
       <div key={phase.id} className="phase-banner">
         <PhaseIcon aria-hidden="true" />
-        <b>{phase.name}</b>
+        <div>
+          <b>{phase.name}</b>
+          {location && (
+            <p className="location">
+              <MapPin aria-hidden="true" />
+              {location}
+            </p>
+          )}
+        </div>
         <span>
           {phase.stats.map((stat) => {
             const { icon: Icon, color } = STAT_LOOK[stat]
@@ -220,7 +300,7 @@ function PhaseBanner({ index, outcomes }: PhaseBannerProps) {
 }
 
 /** Applies speed and pause to running CSS animations without making them jump. */
-function usePlaybackRate(scene: React.RefObject<HTMLElement | null>, rate: number, step: number) {
+function usePlaybackRate(scene: React.RefObject<HTMLElement | null>, rate: number, step: unknown) {
   useLayoutEffect(() => {
     for (const animation of scene.current?.getAnimations({ subtree: true }) ?? []) {
       if (rate === 0) {
@@ -235,7 +315,7 @@ function usePlaybackRate(scene: React.RefObject<HTMLElement | null>, rate: numbe
 
 const CONFETTI_COLORS = ['#22d3ee', '#3b82f6', '#fbbf24', '#f472b6', '#e2e8f0']
 
-function Confetti() {
+function Confetti({ brief }: { brief: boolean }) {
   // Fixed pseudo-random spread, so a re-render never reshuffles pieces in flight.
   const pieces = Array.from({ length: 32 }, (_, i) => ({
     '--dx': `${((i * 37) % 100) - 50}cqw`,
@@ -245,7 +325,7 @@ function Confetti() {
     animationDelay: `${(i % 6) * 25}ms`,
   }))
   return (
-    <div className="confetti" aria-hidden="true">
+    <div className={`confetti${brief ? ' brief' : ''}`} aria-hidden="true">
       {pieces.map((style, i) => (
         <i key={i} style={style as React.CSSProperties} />
       ))}

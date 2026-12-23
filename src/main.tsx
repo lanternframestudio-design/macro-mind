@@ -7,6 +7,9 @@ import './styles/guide.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
+import { unlockSoundOnClick } from './audio.ts'
+
+unlockSoundOnClick()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
