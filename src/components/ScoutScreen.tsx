@@ -32,7 +32,7 @@ export function ScoutScreen({ game, hintStyle, paused, onHelp, onReady }: Props)
           <h1>{ENEMIES[hintStyle].scoutHint}</h1>
           <p className="muted">Scouts are right about 70% of the time. Plan for a surprise.</p>
           <button
-            className={`button primary large timed${paused ? ' paused' : ''}`}
+            className={`button primary action timed${paused ? ' paused' : ''}`}
             style={{ '--auto-start': `${AUTO_START_MS}ms` } as React.CSSProperties}
             onClick={onReady}
             autoFocus

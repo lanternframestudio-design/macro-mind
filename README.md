@@ -24,9 +24,10 @@ Everything works with a mouse, touch or the keyboard (Tab, Enter and Space).
 - **Pick items:** tap a card to add it, and tap it again to remove it. Tabs switch between the five item groups.
 - **Preset sets:** tap a set to add all its items. Its bonus counts once every item is picked, shown by the "Set active" badge.
 - **Clear all:** empties your plan.
-- **Start simulation:** available once you have spent at least 1 point and are within budget.
+- **Start Scrim:** available once you have spent at least 1 point and are within budget.
 - **During the fight:** switch between 1x and 2x speed, or skip the animation and go straight to the result.
 - **How to play:** on every screen. It opens a five-step guide and pauses the clock. The guide also opens by itself the first time you reach the draft on a device.
+- **After a match:** "Play again" starts a new match with a scout report. "Change setup" starts one directly on the draft board.
 
 ### Scoring
 

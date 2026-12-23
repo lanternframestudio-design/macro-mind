@@ -48,7 +48,7 @@ export function TitleScreen({ best, onHelp, onStart }: Props) {
             ))}
           </ol>
           <div className="title-actions">
-            <button className="button primary huge" onClick={onStart}>
+            <button className="button primary action" onClick={onStart}>
               <Play aria-hidden="true" />
               Start
             </button>

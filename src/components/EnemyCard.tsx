@@ -10,7 +10,7 @@ export function EnemyCard({ style, label }: { style: StyleId; label: string }) {
   const enemy = ENEMIES[style]
   const Icon = STYLE_ICONS[style]
   return (
-    <article className="enemy-card">
+    <article className="panel enemy-card">
       <span className="enemy-icon">
         <Icon aria-hidden="true" />
       </span>

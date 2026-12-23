@@ -19,16 +19,14 @@
 /* The dimming is this element's shadow, which leaves the highlighted area clear. */
 .spotlight {
   position: absolute;
-  border: 2px solid var(--cyan);
-  border-radius: 20px;
-  box-shadow:
-    0 0 0 200vmax rgb(4 7 16 / 0.8),
-    0 0 34px 2px rgb(34 211 238 / 0.6);
+  border: 2px solid var(--accent);
+  border-radius: 16px;
+  box-shadow: 0 0 0 200vmax rgb(4 7 12 / 0.8);
   transition:
-    top 0.35s var(--ease),
-    left 0.35s var(--ease),
-    width 0.35s var(--ease),
-    height 0.35s var(--ease);
+    top var(--slow) var(--ease),
+    left var(--slow) var(--ease),
+    width var(--slow) var(--ease),
+    height var(--slow) var(--ease);
 }
 
 .spotlight.empty {
@@ -41,51 +39,50 @@
 .guide-card {
   position: absolute;
   display: grid;
-  gap: 14px;
-  padding: 18px;
+  gap: var(--space-4);
+  max-width: calc(100vw - var(--space-8));
+  padding: var(--space-5);
   background: var(--surface-2);
-  border: 1px solid rgb(34 211 238 / 0.45);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: 0 24px 60px -16px rgb(0 0 0 / 0.8);
+  box-shadow: 0 24px 48px -16px rgb(0 0 0 / 0.8);
 }
 
 .guide-card.centred {
   top: 50%;
   left: 50%;
-  width: min(420px, calc(100vw - 24px));
+  width: 400px;
   translate: -50% -50%;
 }
 
 .guide-count {
   display: flex;
-  gap: 10px;
+  gap: var(--space-3);
   align-items: center;
-  font-size: 0.925rem;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
 .guide-icon {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  color: var(--cyan);
-  background: rgb(34 211 238 / 0.13);
-  border-radius: 12px;
+  width: 40px;
+  height: 40px;
+  color: var(--accent);
+  background: rgb(34 211 238 / 0.12);
+  border-radius: var(--radius-sm);
 }
 
 .guide-text {
-  font-size: 1.15rem;
-  font-weight: 600;
-  line-height: 1.35;
+  font-weight: 500;
 }
 
 .guide-actions {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .guide-actions .ghost {
-  justify-self: start;
+  margin-right: auto;
 }

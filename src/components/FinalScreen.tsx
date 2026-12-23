@@ -1,4 +1,4 @@
-import { Lightbulb, RotateCcw, Trophy } from 'lucide-react'
+import { Lightbulb, RotateCcw, SlidersHorizontal, Trophy } from 'lucide-react'
 import { ENEMIES } from '../game/enemies.ts'
 import { PHASES, type GameResult } from '../game/engine.ts'
 import { RANKS, nextRank, rankFor, scoreMatch, type GameScore } from '../game/scoring.ts'
@@ -15,9 +15,11 @@ interface Props {
   isNewBest: boolean
   onHelp: () => void
   onPlayAgain: () => void
+  /** Starts a new match on the draft board. */
+  onChangeSetup: () => void
 }
 
-export function FinalScreen({ results, best, isNewBest, onHelp, onPlayAgain }: Props) {
+export function FinalScreen({ results, best, isNewBest, onHelp, onPlayAgain, onChangeSetup }: Props) {
   const { games, total } = scoreMatch(results)
   const shown = useCountUp(total, COUNT_UP_MS)
   const rank = rankFor(total)
@@ -28,12 +30,16 @@ export function FinalScreen({ results, best, isNewBest, onHelp, onPlayAgain }: P
     <div className="screen">
       <TopBar onHelp={onHelp} />
       <main className="final-body">
-        <section className="final-rank" style={{ '--tone': color } as React.CSSProperties}>
-          <span className="rank-badge">
-            <RankIcon aria-hidden="true" />
-          </span>
-          <p className="eyebrow">Your rank</p>
-          <h1>{rank.title}</h1>
+        <section className="panel final-rank" style={{ '--tone': color } as React.CSSProperties}>
+          <div className="rank-head">
+            <span className="rank-badge">
+              <RankIcon aria-hidden="true" />
+            </span>
+            <div>
+              <p className="eyebrow">Your rank</p>
+              <h1>{rank.title}</h1>
+            </div>
+          </div>
           <p className="final-score">
             <b aria-hidden="true">{shown}</b>
             <span className="visually-hidden">{total}</span> points
@@ -47,10 +53,16 @@ export function FinalScreen({ results, best, isNewBest, onHelp, onPlayAgain }: P
             <Trophy aria-hidden="true" />
             {isNewBest ? 'New best score' : 'Best score'} <b>{best}</b>
           </p>
-          <button className="button primary huge" onClick={onPlayAgain}>
-            <RotateCcw aria-hidden="true" />
-            Play again
-          </button>
+          <div className="button-row">
+            <button className="button primary action" onClick={onPlayAgain}>
+              <RotateCcw aria-hidden="true" />
+              Play again
+            </button>
+            <button className="button action" onClick={onChangeSetup}>
+              <SlidersHorizontal aria-hidden="true" />
+              Change setup
+            </button>
+          </div>
         </section>
 
         <ol className="final-games">
@@ -83,7 +95,7 @@ function GameCard({ index, result, score }: { index: number; result: GameResult;
         <p className="muted">{details.join(', ')}</p>
       </div>
       <div className="game-score">
-        <b className="gold">+{score.total}</b>
+        <b>+{score.total}</b>
         <span className={`pill ${result.outcome.toLowerCase()}`}>{GAME_TEXT[result.outcome]}</span>
       </div>
       <ul className="game-phases">

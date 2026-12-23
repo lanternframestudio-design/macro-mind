@@ -54,10 +54,10 @@ export function ItemCard({ item, selected, affordable, blockedKey, addedKey, onT
             )
           })}
         </span>
+        <span className="card-check">
+          <Check aria-hidden="true" />
+        </span>
         <span className="card-text">{item.description}</span>
-      </span>
-      <span className="card-check">
-        <Check aria-hidden="true" />
       </span>
       {selected && addedKey !== undefined && (
         <span key={addedKey} className="cost-pop" aria-hidden="true">
