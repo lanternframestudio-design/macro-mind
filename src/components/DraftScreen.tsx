@@ -1,10 +1,10 @@
-import { useEffect, useEffectEvent, useState } from 'react'
+import { Binoculars, Play, Sparkle, Sparkles, Trash2, X } from 'lucide-react'
+import { useState } from 'react'
 import { canAfford, loadSet, trimToBudget } from '../game/draft.ts'
 import { ENEMIES } from '../game/enemies.ts'
 import { PHASES, squadStats, type StyleId } from '../game/engine.ts'
 import {
   BUDGET,
-  DEFAULT_SETUP,
   ITEMS,
   STATS,
   STAT_NAMES,
@@ -15,7 +15,12 @@ import {
   type Tab,
 } from '../game/items.ts'
 import { GAMES_PER_MATCH } from '../game/scoring.ts'
-import { SETS, activeSets } from '../game/sets.ts'
+import { SETS, activeSets, type PresetSet } from '../game/sets.ts'
+import { useCountdown } from '../hooks/timing.ts'
+import { ITEM_ICONS, PHASE_ICONS, STAT_LOOK, TAB_LOOK } from '../theme.tsx'
+import { StatLegend, TopBar } from './Brand.tsx'
+import { BudgetBar } from './BudgetBar.tsx'
+import { EnemyCard } from './EnemyCard.tsx'
 import { ItemCard } from './ItemCard.tsx'
 
 const DRAFT_SECONDS = 30
@@ -24,31 +29,36 @@ const URGENT_SECONDS = 10
 const STAT_BAR_MAX = 14
 
 const points = (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`
+const tone = (color: string) => ({ '--tone': color }) as React.CSSProperties
 
 interface Props {
   game: number
   hintStyle: StyleId
-  onLockIn: (picks: ItemId[], dropped: ItemId[]) => void
+  /** The draft clock stops while the guide is open. */
+  paused: boolean
+  onHelp: () => void
+  onStart: (picks: ItemId[], dropped: ItemId[]) => void
 }
 
-export function DraftScreen({ game, hintStyle, onLockIn }: Props) {
-  const [picks, setPicks] = useState<ItemId[]>([...DEFAULT_SETUP])
+export function DraftScreen({ game, hintStyle, paused, onHelp, onStart }: Props) {
+  const [picks, setPicks] = useState<ItemId[]>([])
   const [tab, setTab] = useState<Tab>(TABS[0])
   const [blocked, setBlocked] = useState<{ id: ItemId; key: number } | null>(null)
-  const secondsLeft = useCountdown(DRAFT_SECONDS, () => {
+  const [added, setAdded] = useState<{ ids: readonly ItemId[]; key: number }>({ ids: [], key: 0 })
+  const secondsLeft = useCountdown(DRAFT_SECONDS, paused, () => {
     const { kept, dropped } = trimToBudget(picks)
-    onLockIn(kept, dropped)
+    onStart(kept, dropped)
   })
 
   const pickSet = new Set(picks)
   const cost = totalCost(picks)
-  const over = cost - BUDGET
+  const left = BUDGET - cost
   const active = new Set(activeSets(pickSet).map((set) => set.id))
-  const stats = squadStats(pickSet)
 
   function change(next: ItemId[]) {
     setPicks(next)
     setBlocked(null)
+    setAdded({ ids: next.filter((id) => !pickSet.has(id)), key: added.key + 1 })
   }
 
   function toggle(id: ItemId) {
@@ -57,187 +67,271 @@ export function DraftScreen({ game, hintStyle, onLockIn }: Props) {
     else setBlocked({ id, key: (blocked?.key ?? 0) + 1 })
   }
 
-  let notice = ''
-  if (over > 0) {
-    notice = `Over budget by ${points(over)}. Tap items below to remove them.`
-  } else if (blocked) {
-    const item = getItem(blocked.id)
-    notice = `${item.name} costs ${item.cost}, but you have ${points(BUDGET - cost)} left. Remove something first.`
+  let hint = ''
+  let hintTone = 'info'
+  if (blocked) {
+    const { name, cost: price } = getItem(blocked.id)
+    hint = `${name} costs ${price}, but ${left > 0 ? `only ${points(left)} left` : 'no points are left'}. Remove something first.`
+    hintTone = 'warning'
+  }
+  if (left < 0) {
+    hint = `Over budget by ${points(-left)}. Remove items to continue.`
+    hintTone = 'warning'
+  } else if (!blocked) {
+    if (cost === 0) hint = 'Pick at least one item to start.'
+    else if (left > 0) hint = `You still have ${points(left)} to spend.`
+    else hint = 'All 10 points spent. Ready when you are.'
   }
 
   return (
-    <main className="draft-screen">
-      <header className="draft-bar">
-        <p className="draft-game">
-          Game {game}/{GAMES_PER_MATCH}
-        </p>
-        <p
-          className={`timer${secondsLeft <= URGENT_SECONDS ? ' urgent' : ''}`}
-          role="timer"
-          aria-label={`${secondsLeft} seconds left`}
-        >
-          {secondsLeft}
-        </p>
-        <div
-          className={`budget${over > 0 ? ' over' : ''}`}
-          role="meter"
-          aria-label="Budget used"
-          aria-valuemin={0}
-          aria-valuemax={BUDGET}
-          aria-valuenow={Math.min(cost, BUDGET)}
-          aria-valuetext={`${cost} of ${BUDGET} points`}
-        >
-          <span className="budget-label">
-            Budget <strong>{cost}</strong>/{BUDGET}
-          </span>
-          <span className="budget-cells">
-            {Array.from({ length: BUDGET }, (_, i) => (
-              <i key={i} className={i < cost ? 'filled' : ''} />
-            ))}
-          </span>
+    <div className="screen draft-screen">
+      <TopBar onHelp={onHelp}>
+        <div className="draft-status">
+          <Clock seconds={secondsLeft} />
+          <p className="draft-game">
+            Game <b>{game}</b> of {GAMES_PER_MATCH}
+          </p>
+          <BudgetBar picks={picks} />
         </div>
-        <button className="cta cta-lock" disabled={over > 0} onClick={() => onLockIn(picks, [])}>
-          Lock in
-        </button>
-      </header>
+      </TopBar>
 
-      <div className="draft-body">
-        <section className="panel setup" aria-label="Your setup">
-          <p className="scout-strip">
-            <strong>Scout says: {ENEMIES[hintStyle].name}.</strong> {ENEMIES[hintStyle].scoutHint}
-          </p>
-          <p className={`notice${over > 0 ? ' over' : ''}`} role="status">
-            {notice}
-          </p>
-          <h2>Your setup</h2>
-          <ul className="picks">
-            {picks.map((id) => (
-              <li key={id}>
-                <button onClick={() => toggle(id)} aria-label={`Remove ${getItem(id).name}`}>
-                  <b>{getItem(id).cost}</b>
-                  {getItem(id).name}
-                  <span aria-hidden="true">×</span>
-                </button>
-              </li>
+      <main className="draft-body">
+        <section className="intel" aria-label="Scouting" data-guide="scout">
+          <div className="panel hint-panel">
+            <p className="eyebrow">
+              <Binoculars aria-hidden="true" />
+              Scouting hint
+              <span className="muted">about 70% reliable</span>
+            </p>
+            <p className="hint-text">{ENEMIES[hintStyle].scoutHint}</p>
+          </div>
+          <EnemyCard style={hintStyle} label="Scout's best guess" />
+        </section>
+
+        <section className="shop" aria-label="Items and sets">
+          <div className="sets" data-guide="sets">
+            {SETS.map((set) => (
+              <SetButton
+                key={set.id}
+                set={set}
+                owned={set.items.filter((id) => pickSet.has(id)).length}
+                active={active.has(set.id)}
+                onLoad={() => change(loadSet(picks, set))}
+              />
             ))}
-            {picks.length === 0 && <li className="empty">Nothing picked yet. Add items or a set.</li>}
-          </ul>
-          <div className="setup-actions">
-            <button className="secondary" onClick={() => change([...DEFAULT_SETUP])}>
-              Reset to default
-            </button>
-            <button className="secondary" onClick={() => change([])}>
-              Clear all
-            </button>
+          </div>
+
+          <div className="tabs" role="tablist" aria-label="Item groups" data-guide="tabs">
+            {TABS.map((name) => {
+              const { icon: Icon, color } = TAB_LOOK[name]
+              const count = picks.filter((id) => getItem(id).tab === name).length
+              const [short, ...rest] = name.split(' ')
+              return (
+                <button
+                  key={name}
+                  role="tab"
+                  style={tone(color)}
+                  aria-selected={name === tab}
+                  aria-controls="item-grid"
+                  aria-label={count > 0 ? `${name}, ${count} picked` : name}
+                  onClick={() => setTab(name)}
+                >
+                  <Icon aria-hidden="true" />
+                  <span>
+                    {short}
+                    {rest.length > 0 && <span className="tab-rest"> {rest.join(' ')}</span>}
+                  </span>
+                  {count > 0 && <b>{count}</b>}
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="cards" id="item-grid" role="tabpanel" aria-label={tab} data-guide="cards">
+            {ITEMS.filter((item) => item.tab === tab).map((item) => (
+              <ItemCard
+                key={item.id}
+                item={item}
+                selected={pickSet.has(item.id)}
+                affordable={canAfford(picks, item.id)}
+                blockedKey={blocked?.id === item.id ? blocked.key : undefined}
+                addedKey={added.ids.includes(item.id) ? added.key : undefined}
+                onToggle={() => toggle(item.id)}
+              />
+            ))}
           </div>
         </section>
 
-        <section className="panel squad" aria-label="Squad stats">
-          <h2>Squad stats</h2>
-          <dl className="stat-bars">
-            {STATS.map((stat) => (
-              <div key={stat}>
-                <dt>{STAT_NAMES[stat]}</dt>
-                <dd>
-                  <i style={{ width: `${Math.min(100, (stats[stat] / STAT_BAR_MAX) * 100)}%` }} />
-                  <b>{stats[stat]}</b>
-                </dd>
-              </div>
-            ))}
-          </dl>
-          <dl className="phase-needs">
-            {PHASES.map((phase) => (
-              <div key={phase.id}>
-                <dt>{phase.name}</dt>
-                <dd>{phase.stats.map((stat) => STAT_NAMES[stat]).join(' + ')}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+        <PlanPanel
+          picks={picks}
+          over={left < 0}
+          onRemove={(id) => toggle(id)}
+          onClear={() => change([])}
+        />
+      </main>
 
-        <div className="shop">
-          <section aria-label="Preset sets">
-            <h2>Add a set</h2>
-            <div className="sets">
-              {SETS.map((set) => {
-                const isActive = active.has(set.id)
-                const owned = set.items.filter((id) => pickSet.has(id)).length
-                return (
-                  <button
-                    key={set.id}
-                    className={`set${isActive ? ' active' : ''}`}
-                    title={set.items.map((id) => getItem(id).name).join(', ')}
-                    onClick={() => change(loadSet(picks, set))}
-                  >
-                    <span className="set-name">{set.name}</span>
-                    <span className="set-bonus">{set.bonusLabel}</span>
-                    {isActive ? (
-                      <span className="badge">Set active</span>
-                    ) : (
-                      <span className="set-progress">
-                        {owned}/{set.items.length} picked
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </section>
-
-          <section aria-label="Items">
-            <div className="tabs" role="tablist" aria-label="Item groups">
-              {TABS.map((name) => {
-                const count = picks.filter((id) => getItem(id).tab === name).length
-                return (
-                  <button
-                    key={name}
-                    role="tab"
-                    aria-selected={name === tab}
-                    aria-controls="item-grid"
-                    onClick={() => setTab(name)}
-                  >
-                    {name}
-                    {count > 0 && <b aria-label={`${count} picked`}>{count}</b>}
-                  </button>
-                )
-              })}
-            </div>
-            <div className="cards" id="item-grid" role="tabpanel" aria-label={tab}>
-              {ITEMS.filter((item) => item.tab === tab).map((item) => (
-                <ItemCard
-                  key={item.id}
-                  item={item}
-                  selected={pickSet.has(item.id)}
-                  affordable={canAfford(picks, item.id)}
-                  blockedKey={blocked?.id === item.id ? blocked.key : undefined}
-                  onToggle={() => toggle(item.id)}
-                />
-              ))}
-            </div>
-          </section>
+      <footer className="dock">
+        <StatLegend />
+        <div className="dock-start">
+          <p className={`start-hint ${hintTone}`} role="status">
+            {hint}
+          </p>
+          <button
+            className="button primary large"
+            data-guide="start"
+            disabled={cost === 0 || left < 0}
+            onClick={() => onStart(picks, [])}
+          >
+            <Play aria-hidden="true" />
+            Start simulation
+          </button>
         </div>
-      </div>
-    </main>
+      </footer>
+    </div>
   )
 }
 
-/** Counts against a fixed deadline, so a throttled tab cannot stretch the draft. */
-function useCountdown(seconds: number, onExpire: () => void): number {
-  const [left, setLeft] = useState(seconds)
-  const expire = useEffectEvent(onExpire)
+function Clock({ seconds }: { seconds: number }) {
+  return (
+    <p
+      className={`clock${seconds <= URGENT_SECONDS ? ' urgent' : ''}`}
+      role="timer"
+      aria-label={`${seconds} seconds left`}
+    >
+      <svg viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="17" />
+        <circle
+          className="clock-left"
+          cx="20"
+          cy="20"
+          r="17"
+          pathLength={DRAFT_SECONDS}
+          strokeDasharray={DRAFT_SECONDS}
+          strokeDashoffset={DRAFT_SECONDS - seconds}
+        />
+      </svg>
+      <b>{seconds}</b>
+    </p>
+  )
+}
 
-  useEffect(() => {
-    const deadline = performance.now() + seconds * 1000
-    const timer = setInterval(() => {
-      const next = Math.max(0, Math.ceil((deadline - performance.now()) / 1000))
-      setLeft(next)
-      if (next === 0) {
-        clearInterval(timer)
-        expire()
-      }
-    }, 100)
-    return () => clearInterval(timer)
-  }, [seconds])
+interface SetButtonProps {
+  set: PresetSet
+  owned: number
+  active: boolean
+  onLoad: () => void
+}
 
-  return left
+function SetButton({ set, owned, active, onLoad }: SetButtonProps) {
+  return (
+    <button
+      className={`set${active ? ' active' : ''}`}
+      title={set.items.map((id) => getItem(id).name).join(', ')}
+      onClick={onLoad}
+    >
+      <span className="set-name">{set.name}</span>
+      {active ? (
+        <span className="set-badge">
+          <Sparkles aria-hidden="true" />
+          Set active
+          <Sparkle className="spark" aria-hidden="true" />
+          <Sparkle className="spark" aria-hidden="true" />
+          <Sparkle className="spark" aria-hidden="true" />
+        </span>
+      ) : (
+        <span className="set-progress">
+          {owned}/{set.items.length}
+        </span>
+      )}
+      <span className="set-icons" aria-hidden="true">
+        {set.items.map((id) => {
+          const Icon = ITEM_ICONS[id]
+          return <Icon key={id} style={tone(TAB_LOOK[getItem(id).tab].color)} />
+        })}
+      </span>
+      <span className="set-bonus">{set.bonusLabel}</span>
+    </button>
+  )
+}
+
+interface PlanPanelProps {
+  picks: readonly ItemId[]
+  over: boolean
+  onRemove: (id: ItemId) => void
+  onClear: () => void
+}
+
+function PlanPanel({ picks, over, onRemove, onClear }: PlanPanelProps) {
+  const stats = squadStats(new Set(picks))
+  return (
+    <aside className="panel plan" aria-label="Your plan">
+      <div className="plan-head">
+        <h2>Your plan</h2>
+        <button className="button small" disabled={picks.length === 0} onClick={onClear}>
+          <Trash2 aria-hidden="true" />
+          Clear all
+        </button>
+      </div>
+      <ul className={`picks${over ? ' over' : ''}`}>
+        {picks.map((id) => {
+          const item = getItem(id)
+          const Icon = ITEM_ICONS[id]
+          return (
+            <li key={id}>
+              <button
+                style={tone(TAB_LOOK[item.tab].color)}
+                aria-label={`Remove ${item.name}`}
+                onClick={() => onRemove(id)}
+              >
+                <Icon aria-hidden="true" />
+                {item.name}
+                <X aria-hidden="true" />
+              </button>
+            </li>
+          )
+        })}
+        {picks.length === 0 && <li className="muted">Nothing picked yet. Tap a card or a set.</li>}
+      </ul>
+
+      <h2>Squad stats</h2>
+      <dl className="stat-bars">
+        {STATS.map((stat) => {
+          const { icon: Icon, color } = STAT_LOOK[stat]
+          return (
+            <div key={stat} style={tone(color)}>
+              <dt>
+                <Icon aria-hidden="true" />
+                {STAT_NAMES[stat]}
+              </dt>
+              <dd>
+                <i style={{ scale: `${Math.min(1, stats[stat] / STAT_BAR_MAX)} 1` }} />
+                <b>{stats[stat]}</b>
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+
+      <h2>What wins each phase</h2>
+      <dl className="phase-needs">
+        {PHASES.map((phase) => {
+          const Icon = PHASE_ICONS[phase.id]
+          return (
+            <div key={phase.id}>
+              <dt>
+                <Icon aria-hidden="true" />
+                {phase.name}
+              </dt>
+              <dd>
+                {phase.stats.map((stat) => {
+                  const { icon: StatIcon, color } = STAT_LOOK[stat]
+                  return <StatIcon key={stat} style={tone(color)} aria-label={STAT_NAMES[stat]} />
+                })}
+              </dd>
+            </div>
+          )
+        })}
+      </dl>
+    </aside>
+  )
 }

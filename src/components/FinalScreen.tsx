@@ -1,53 +1,111 @@
+import { Lightbulb, RotateCcw, Trophy } from 'lucide-react'
 import { ENEMIES } from '../game/enemies.ts'
-import type { GameResult } from '../game/engine.ts'
-import { nextRank, rankFor, scoreMatch } from '../game/scoring.ts'
-import { GAME_TEXT, OutcomeBadge } from './SimulationScreen.tsx'
+import { PHASES, type GameResult } from '../game/engine.ts'
+import { RANKS, nextRank, rankFor, scoreMatch, type GameScore } from '../game/scoring.ts'
+import { useCountUp } from '../hooks/timing.ts'
+import { PHASE_ICONS, RANK_LOOKS, STYLE_ICONS } from '../theme.tsx'
+import { StatLegend, TopBar } from './Brand.tsx'
+import { GAME_TEXT } from './SimulationScreen.tsx'
+
+const COUNT_UP_MS = 1500
 
 interface Props {
   results: GameResult[]
   best: number
   isNewBest: boolean
+  onHelp: () => void
   onPlayAgain: () => void
 }
 
-export function FinalScreen({ results, best, isNewBest, onPlayAgain }: Props) {
+export function FinalScreen({ results, best, isNewBest, onHelp, onPlayAgain }: Props) {
   const { games, total } = scoreMatch(results)
+  const shown = useCountUp(total, COUNT_UP_MS)
+  const rank = rankFor(total)
   const next = nextRank(total)
+  const { icon: RankIcon, color } = RANK_LOOKS[RANKS.indexOf(rank)]
 
   return (
-    <main className="stage final-screen">
-      <div className="final-rank">
-        <p className="kicker">Your rank</p>
-        <h1>{rankFor(total).title}</h1>
-        <p className="final-score">
-          <strong>{total}</strong> points
-        </p>
-        <p>
-          {isNewBest ? 'New best score on this device.' : `Best score on this device: ${best}.`}
-          {next && ` ${next.min - total} more for ${next.title}.`}
-        </p>
-        <button className="cta" onClick={onPlayAgain}>
-          Play again
-        </button>
-      </div>
-      <ol className="final-games">
-        {results.map((result, i) => (
-          <li key={result.style}>
-            <h2>vs {ENEMIES[result.style].name}</h2>
-            <strong>+{games[i].total}</strong>
-            <p>
-              {GAME_TEXT[result.outcome]}
-              {games[i].multiplier > 1 && `, win streak ×${games[i].multiplier.toFixed(2)}`}
-              {result.sets.length > 0 && `. Sets: ${result.sets.map((set) => set.name).join(', ')}`}
+    <div className="screen">
+      <TopBar onHelp={onHelp} />
+      <main className="final-body">
+        <section className="final-rank" style={{ '--tone': color } as React.CSSProperties}>
+          <span className="rank-badge">
+            <RankIcon aria-hidden="true" />
+          </span>
+          <p className="eyebrow">Your rank</p>
+          <h1>{rank.title}</h1>
+          <p className="final-score">
+            <b aria-hidden="true">{shown}</b>
+            <span className="visually-hidden">{total}</span> points
+          </p>
+          {next && (
+            <p className="muted">
+              {next.min - total} more for {next.title}
             </p>
-            <div className="final-phases">
-              {result.phases.map((phase) => (
-                <OutcomeBadge key={phase.phase} outcome={phase.outcome} />
-              ))}
-            </div>
-          </li>
-        ))}
-      </ol>
-    </main>
+          )}
+          <p className={`best${isNewBest ? ' new' : ''}`}>
+            <Trophy aria-hidden="true" />
+            {isNewBest ? 'New best score' : 'Best score'} <b>{best}</b>
+          </p>
+          <button className="button primary huge" onClick={onPlayAgain}>
+            <RotateCcw aria-hidden="true" />
+            Play again
+          </button>
+        </section>
+
+        <ol className="final-games">
+          {results.map((result, i) => (
+            <GameCard key={result.style} index={i} result={result} score={games[i]} />
+          ))}
+        </ol>
+      </main>
+      <footer className="dock">
+        <StatLegend />
+      </footer>
+    </div>
+  )
+}
+
+function GameCard({ index, result, score }: { index: number; result: GameResult; score: GameScore }) {
+  const StyleIcon = STYLE_ICONS[result.style]
+  const won = result.phases.filter((phase) => phase.outcome === 'WIN').length
+  const details = [`${won} of ${PHASES.length} phases won`]
+  if (result.sets.length > 0) details.push(result.sets.map((set) => set.name).join(' and ') + ' active')
+  if (score.multiplier > 1) details.push(`win streak ×${score.multiplier.toFixed(2)}`)
+
+  return (
+    <li className="panel game-card" style={{ animationDelay: `${200 + index * 140}ms` }}>
+      <span className="enemy-icon">
+        <StyleIcon aria-hidden="true" />
+      </span>
+      <div>
+        <h2>vs {ENEMIES[result.style].name}</h2>
+        <p className="muted">{details.join(', ')}</p>
+      </div>
+      <div className="game-score">
+        <b className="gold">+{score.total}</b>
+        <span className={`pill ${result.outcome.toLowerCase()}`}>{GAME_TEXT[result.outcome]}</span>
+      </div>
+      <ul className="game-phases">
+        {result.phases.map((phase, i) => {
+          const Icon = PHASE_ICONS[phase.phase]
+          return (
+            <li key={phase.phase} className={phase.outcome.toLowerCase()}>
+              <Icon aria-hidden="true" />
+              <span>
+                <span className="visually-hidden">{PHASES[i].name}: </span>
+                {phase.outcome.toLowerCase()}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="tip">
+        <Lightbulb aria-hidden="true" />
+        <span>
+          <b>Coach's tip</b> {result.tip.text}
+        </span>
+      </p>
+    </li>
   )
 }

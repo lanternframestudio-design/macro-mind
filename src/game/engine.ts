@@ -23,7 +23,7 @@ export const PHASE_STATS = Object.fromEntries(
 /**
  * What the five players bring before any strategy item. Items alone add up to far
  * less than the enemy stat lines, so without this the player could never compete.
- * Tuned so the default setup wins a bit over half its games and a good read nearly all.
+ * Tuned so a generic plan wins a bit over half its games and a good read nearly all.
  */
 export const SQUAD_BASE: Stats = { P: 3, V: 2, F: 3, S: 3, T: 3 }
 

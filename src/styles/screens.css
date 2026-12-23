@@ -1,0 +1,367 @@
+/* Enemy card, shared by scout, draft and simulation */
+
+.enemy-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px 14px;
+  align-content: center;
+  align-items: center;
+  min-width: 0;
+  padding: 16px;
+  background: linear-gradient(160deg, rgb(88 28 56 / 0.5), rgb(18 26 48 / 0.85) 65%);
+  border: 1px solid rgb(251 113 133 / 0.28);
+  border-radius: var(--radius);
+}
+
+.enemy-icon {
+  display: grid;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  font-size: 1.4rem;
+  color: #fecdd3;
+  background: linear-gradient(150deg, #be123c, #5b1230);
+  border-radius: 14px;
+}
+
+.enemy-card .eyebrow {
+  color: #fda4af;
+}
+
+.enemy-card h2 {
+  margin: 2px 0;
+  font-size: 1.3rem;
+}
+
+.enemy-card .enemy-text p:last-child {
+  font-size: 0.95rem;
+  color: var(--muted);
+}
+
+.enemy-stats {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+}
+
+.enemy-stats li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 4px;
+  align-items: center;
+  font-size: 0.95rem;
+}
+
+.enemy-stats svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--tone);
+}
+
+.enemy-stats b {
+  text-align: right;
+}
+
+.enemy-stats i {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    var(--tone) calc(var(--level) * 100%),
+    rgb(148 178 230 / 0.16) calc(var(--level) * 100%)
+  );
+  border-radius: 3px;
+}
+
+/* Title */
+
+.screen > .title-body {
+  display: grid;
+  grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 24px clamp(28px, 4vw, 72px);
+  align-items: center;
+}
+
+.title-copy h1 {
+  font-size: clamp(3.2rem, 7vw, 6rem);
+  font-weight: 850;
+  line-height: 0.95;
+  letter-spacing: -0.045em;
+}
+
+.title-copy h1 span {
+  display: block;
+  margin-top: 0.35em;
+  font-size: 0.36em;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  color: var(--cyan);
+}
+
+.tutorial {
+  display: grid;
+  gap: 14px;
+  margin: clamp(24px, 4vh, 44px) 0;
+  font-size: 1.1rem;
+}
+
+.tutorial li {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.tutorial svg {
+  box-sizing: content-box;
+  padding: 10px;
+  color: var(--cyan);
+  background: rgb(34 211 238 / 0.1);
+  border-radius: 12px;
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 28px;
+  align-items: center;
+}
+
+.legal {
+  grid-column: 1 / -1;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
+/* Scout */
+
+.screen > .scout-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+  gap: clamp(24px, 4vw, 64px);
+  align-content: center;
+  align-items: center;
+}
+
+.scout-hint {
+  display: grid;
+  gap: 18px;
+  justify-items: start;
+  animation: rise 0.5s var(--ease) both;
+}
+
+.scout-hint .eyebrow {
+  font-size: 1rem;
+}
+
+.scout-hint h1 {
+  font-size: clamp(1.9rem, 4vw, 3.4rem);
+  font-weight: 750;
+}
+
+.scout-body .enemy-card {
+  padding: 24px;
+  animation: rise 0.5s 0.12s var(--ease) both;
+}
+
+.scout-body .enemy-card h2 {
+  font-size: 1.9rem;
+}
+
+.scout-body .enemy-icon {
+  width: 5rem;
+  height: 5rem;
+  font-size: 2.2rem;
+}
+
+.timed {
+  position: relative;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.timed::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 6px;
+  background: rgb(4 20 31 / 0.55);
+  transform-origin: left;
+  animation: run-out var(--auto-start) linear both;
+}
+
+.timed.paused::after {
+  animation-play-state: paused;
+}
+
+@keyframes run-out {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* Final results */
+
+.screen > .final-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 24px clamp(28px, 4vw, 72px);
+  align-content: center;
+  align-items: center;
+}
+
+.final-rank {
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+}
+
+.rank-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 8.5rem;
+  height: 8.5rem;
+  margin-bottom: 8px;
+  font-size: 3.4rem;
+  color: var(--tone);
+  background: radial-gradient(circle at 50% 30%, var(--surface-2), var(--surface));
+  border: 3px solid var(--tone);
+  border-radius: 50%;
+  box-shadow: 0 0 60px -12px var(--tone);
+  animation: badge-in 0.8s var(--spring) both;
+}
+
+@keyframes badge-in {
+  from {
+    opacity: 0;
+    scale: 0.4;
+    rotate: -30deg;
+  }
+}
+
+.final-rank h1 {
+  font-size: clamp(2.4rem, 4.6vw, 4rem);
+  font-weight: 800;
+}
+
+.final-score {
+  font-size: 1.2rem;
+  color: var(--muted);
+}
+
+.final-score b {
+  font-size: clamp(3.6rem, 7vw, 5.5rem);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--gold);
+}
+
+.best.new {
+  padding: 0.4em 1em;
+  background: rgb(251 191 36 / 0.12);
+  border: 1px solid rgb(251 191 36 / 0.45);
+  border-radius: 12px;
+}
+
+.final-rank .button {
+  margin-top: 10px;
+}
+
+.final-games {
+  display: grid;
+  gap: 14px;
+}
+
+.game-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 14px 16px;
+  align-items: center;
+  animation: rise 0.5s var(--ease) both;
+}
+
+.game-card h2 {
+  font-size: 1.2rem;
+}
+
+.game-score {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}
+
+.game-score > b {
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.game-phases {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.game-phases li {
+  display: flex;
+  gap: 0.5em;
+  justify-content: center;
+  align-items: center;
+  padding: 7px 4px;
+  font-size: 0.925rem;
+  font-weight: 650;
+  text-transform: capitalize;
+  background: rgb(148 178 230 / 0.08);
+  border-radius: 10px;
+}
+
+.game-phases .win {
+  color: var(--win);
+  background: rgb(34 211 238 / 0.13);
+}
+
+.game-phases .lose {
+  color: var(--lose);
+  background: rgb(251 113 133 / 0.12);
+}
+
+.game-phases .draw {
+  color: var(--draw);
+}
+
+.game-card .tip {
+  grid-column: 1 / -1;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 860px) {
+  .screen > .title-body,
+  .screen > .scout-body,
+  .screen > .final-body {
+    grid-template: none / minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .title-copy h1 {
+    font-size: clamp(2.9rem, 13vw, 5rem);
+  }
+
+  .tutorial {
+    margin: 22px 0;
+    font-size: 1rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .title-actions .button,
+  .scout-hint .button,
+  .final-rank .button {
+    width: 100%;
+  }
+}
